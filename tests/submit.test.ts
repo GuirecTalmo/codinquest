@@ -17,7 +17,7 @@ function quizFor(id: string) {
     id,
     passingScore: 70,
     level: { minDivision: 'BRONZE' },
-    questions: [{ id: 'q1', points: 10, explanation: null, answers: [{ id: 'good' }] }],
+    questions: [{ id: 'q1', points: 10, explanation: null, answers: [{ id: 'good', isCorrect: true }, { id: 'bad', isCorrect: false }] }],
   };
 }
 
