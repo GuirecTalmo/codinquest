@@ -9,6 +9,8 @@ export interface FakeUser {
   divisionPoints: number;
   totalScore: number;
   quizzesCompleted: number;
+  /** Absent = compte vérifié (cas par défaut des tests de jeu) ; null = non vérifié. */
+  emailVerified?: Date | null;
 }
 
 interface Attempt { id: string; userId: string; quizId: string; isPassed: boolean }
@@ -29,7 +31,12 @@ export function createFakeDb(user: FakeUser, quiz: unknown) {
 
   const pickUser = (select?: Record<string, boolean>) =>
     select
-      ? Object.fromEntries(Object.keys(select).map((k) => [k, (user as unknown as Record<string, unknown>)[k]]))
+      ? Object.fromEntries(Object.keys(select).map((k) => [
+          k,
+          k === 'emailVerified' && user.emailVerified === undefined
+            ? new Date()
+            : (user as unknown as Record<string, unknown>)[k],
+        ]))
       : { ...user };
 
   const makeTx = (pending: Attempt[], onLock: (release: () => void) => void) => ({

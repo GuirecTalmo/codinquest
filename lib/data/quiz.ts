@@ -37,6 +37,7 @@ export interface QuizForUser {
 export type QuizForUserResult =
   | { status: 'ok'; quiz: QuizForUser }
   | { status: 'not_found' }
+  | { status: 'unverified' }
   | { status: 'forbidden'; requiredDivision: Division };
 
 // Partagé entre /api/quiz/[id] et la page Server Component du quiz : charge
@@ -78,8 +79,13 @@ export async function getQuizForUser(
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { division: true },
+    select: { division: true, emailVerified: true },
   });
+
+  // Un compte non vérifié ne peut pas démarrer un quiz.
+  if (user && !user.emailVerified) {
+    return { status: 'unverified' };
+  }
 
   if (!user || !isDivisionAtLeast(user.division, quiz.level.minDivision)) {
     return { status: 'forbidden', requiredDivision: quiz.level.minDivision };

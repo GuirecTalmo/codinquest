@@ -72,6 +72,33 @@ NEXTAUTH_SECRET="votre-secret-key-aleatoire-ici"
 NEXTAUTH_URL="http://localhost:3000"
 ```
 
+Emails de service (vérification d'email à l'inscription, mot de passe oublié),
+envoyés via l'API transactionnelle [Brevo](https://www.brevo.com/) :
+
+```env
+BREVO_API_KEY=""            # clé API Brevo, posée sur le serveur, jamais dans le dépôt
+EMAIL_FROM="no-reply@votre-domaine"   # expéditeur d'un domaine vérifié dans Brevo
+EMAIL_FROM_NAME="CodeInQuest"
+# BREVO_API_URL=...         # optionnel : faux serveur Brevo pour les tests
+```
+
+Sans `BREVO_API_KEY`, en développement, les emails ne partent pas : le lien
+(vérification ou réinitialisation) est affiché dans la console du serveur
+`npm run dev`. En production, l'absence de clé fait échouer l'envoi (erreur
+dans les logs, aucune clé ni lien de jeton n'y est écrit).
+
+**Comptes et emails :** un compte est créé *non vérifié* et ne peut pas jouer
+tant que le lien reçu par email (valable 24 h) n'a pas été ouvert. « Mot de
+passe oublié ? » envoie un lien valable 1 h, à usage unique. Les jetons sont
+des aléatoires de 32 octets dont seul le hash SHA-256 est stocké. La migration
+`email_verification_tokens` marque comme vérifiés les comptes déjà existants
+(`emailVerified = now()`) pour ne bloquer personne ; le compte admin de test du
+seed est créé déjà vérifié.
+
+**Tests sur une vraie base :** `TEST_DATABASE_URL=postgresql://... npm test`
+(base jetable migrée avec `prisma migrate deploy`) active en plus
+`tests/integration/` (cascade de suppression, course sur les jetons).
+
 **Pour générer un NEXTAUTH_SECRET :**
 ```bash
 openssl rand -base64 32

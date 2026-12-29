@@ -1,9 +1,14 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { prisma } from './prisma';
 import bcrypt from 'bcryptjs';
 import { loginSchema } from './quiz/validations';
 import { rateLimit } from './rate-limit';
+
+/** Compte non vérifié : renvoyé au client uniquement APRÈS un mot de passe correct. */
+export class EmailNotVerifiedError extends CredentialsSignin {
+  code = 'email_not_verified';
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -55,6 +60,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!isPasswordValid) {
           throw new Error('Email ou mot de passe incorrect');
+        }
+
+        // Compte non vérifié : refus explicite, mais seulement une fois le mot de
+        // passe validé (un mauvais mot de passe garde la réponse générique, donc
+        // aucune fuite d'existence de compte).
+        if (!user.emailVerified) {
+          throw new EmailNotVerifiedError();
         }
 
         // Retourner l'utilisateur si l'authentification réussit

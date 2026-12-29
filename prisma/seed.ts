@@ -47,6 +47,8 @@ async function main() {
         password: await bcrypt.hash(options.adminPassword, 10),
         name: 'Admin',
         division: 'BRONZE',
+        // Compte de test : déjà vérifié (aucun email envoyé en local).
+        emailVerified: new Date(),
       },
     });
     console.log('👤 Compte admin de test présent:', admin.email);

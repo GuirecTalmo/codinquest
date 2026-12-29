@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { signupSchema } from '@/lib/quiz/validations';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { sendVerificationEmail } from '@/lib/auth-emails';
 
 export async function POST(request: Request) {
   try {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Créer l'utilisateur avec division BRONZE par défaut (défini dans le schéma Prisma)
-    await prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         email,
         password: hashedPassword,
@@ -61,9 +62,22 @@ export async function POST(request: Request) {
       },
     });
 
+    // Compte créé NON vérifié (emailVerified null) : l'email de confirmation
+    // (lien valable 24 h) est nécessaire pour jouer. Un échec d'envoi ne doit pas
+    // annuler l'inscription : l'utilisateur peut demander un renvoi depuis la
+    // page de connexion. L'erreur est journalisée sans lien ni adresse.
+    let emailSent = true;
+    try {
+      await sendVerificationEmail({ id: user.id, email: user.email });
+    } catch (error) {
+      emailSent = false;
+      console.error("Échec de l'envoi de l'email de confirmation:", error instanceof Error ? error.name : error);
+    }
+
     return NextResponse.json(
       {
         success: true,
+        emailSent,
         message: 'Compte créé avec succès',
       },
       { status: 201 }

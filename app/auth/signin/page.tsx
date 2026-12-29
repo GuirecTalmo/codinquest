@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { PixelIcon } from '@/components/PixelIcon';
+import { ResendVerification } from '@/components/auth/ResendVerification';
 
 function SignInContent() {
   const { status } = useSession();
@@ -24,12 +25,14 @@ function SignInContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [unverified, setUnverified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setUnverified(false);
     setIsLoading(true);
 
     try {
@@ -39,7 +42,11 @@ function SignInContent() {
         redirect: false,
       });
 
-      if (result?.error) {
+      if (result?.code === 'email_not_verified') {
+        // Renvoyé seulement après un mot de passe correct (voir lib/auth.ts).
+        setUnverified(true);
+        setIsLoading(false);
+      } else if (result?.error) {
         setError('Email ou mot de passe incorrect');
         setIsLoading(false);
       } else {
@@ -78,7 +85,17 @@ function SignInContent() {
             {justRegistered && !error && (
               <div className="flex items-center gap-2 bg-success-surface border-[3px] border-success text-success px-4 py-3 text-sm">
                 <PixelIcon name="CheckCircle2" className="w-4 h-4 flex-shrink-0" />
-                Compte créé ! Connecte-toi pour rejoindre la Division Bronze.
+                Compte créé ! Cliquez sur le lien envoyé par email pour l&apos;activer (valable 24 heures), puis connectez-vous.
+              </div>
+            )}
+
+            {unverified && (
+              <div role="alert" className="space-y-3 bg-error-surface border-[3px] border-error text-error px-4 py-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <PixelIcon name="AlertCircle" className="w-4 h-4 flex-shrink-0" />
+                  Votre email n&apos;est pas encore confirmé. Cliquez sur le lien reçu par email pour activer votre compte.
+                </div>
+                <ResendVerification email={email} />
               </div>
             )}
 
@@ -137,6 +154,14 @@ function SignInContent() {
                   <PixelIcon name={showPassword ? 'EyeOff' : 'Eye'} className="w-4 h-4" />
                 </button>
               </div>
+              <p className="mt-2 text-right text-sm">
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-accent hover:text-accent-border font-medium transition-colors"
+                >
+                  Mot de passe oublié ?
+                </Link>
+              </p>
             </div>
 
             <button
