@@ -42,7 +42,7 @@ CodeInQuest est une application web interactive de quiz avec système de progres
 ┌───────────────────────▼─────────────────────────────────┐
 │                   SERVER (Next.js)                       │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │
-│  │   API Routes │  │  NextAuth.js  │  │  Middleware  │ │
+│  │   API Routes │  │  NextAuth.js  │  │    Proxy     │ │
 │  │   /api/*     │  │   Auth        │  │   Protection │ │
 │  └──────────────┘  └──────────────┘  └──────────────┘ │
 └───────────────────────┬─────────────────────────────────┘
@@ -138,7 +138,7 @@ codinquest/
 ├── public/                       # Fichiers statiques
 │   └── *.svg                    # Images SVG
 │
-├── middleware.ts                 # Middleware Next.js (auth)
+├── proxy.ts                      # Proxy Next.js (auth, ex-middleware)
 ├── next.config.ts               # Configuration Next.js
 ├── tsconfig.json                # Configuration TypeScript
 ├── package.json                 # Dépendances npm
@@ -159,7 +159,7 @@ Contient toutes les routes de l'application Next.js 16 (App Router).
   - Redirection automatique si déjà connecté
 
 - **`app/dashboard/`** : Pages protégées nécessitant une authentification
-  - Vérifiées par le middleware
+  - Vérifiées par le proxy (`proxy.ts`)
   - Layout partagé avec navigation
 
 #### `components/`
@@ -563,33 +563,30 @@ export async function GET() {
 }
 ```
 
-### Protection des routes (middleware)
+### Protection des routes (proxy)
 
-Le fichier `middleware.ts` protège automatiquement toutes les routes sous `/dashboard/*`.
+Le fichier `proxy.ts` (ex-`middleware.ts`, renommé depuis Next.js 16) protège automatiquement toutes les routes sous `/dashboard/*`.
 
 ```typescript
 import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export default auth((req) => {
-  const isLoggedIn = !!req.auth;
-  const isDashboard = req.nextUrl.pathname.startsWith('/dashboard');
+export async function proxy(request: NextRequest) {
+  const session = await auth();
 
-  // Rediriger vers /auth/signin si non connecté sur /dashboard
-  if (isDashboard && !isLoggedIn) {
-    return NextResponse.redirect(new URL('/auth/signin', req.url));
-  }
-
-  // Rediriger vers /dashboard si connecté sur /auth/*
-  if (req.nextUrl.pathname.startsWith('/auth') && isLoggedIn) {
-    return NextResponse.redirect(new URL('/dashboard', req.url));
+  // Protéger toutes les routes /dashboard/*
+  if (request.nextUrl.pathname.startsWith('/dashboard')) {
+    if (!session) {
+      return NextResponse.redirect(new URL('/auth/signin', request.url));
+    }
   }
 
   return NextResponse.next();
-});
+}
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/dashboard/:path*'],
 };
 ```
 

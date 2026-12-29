@@ -159,7 +159,7 @@ codinquest/
 │   ├── schema.prisma                     # Schéma Prisma
 │   ├── seed.ts                           # Script de seed
 │   └── migrations/                       # Migrations (générées)
-├── middleware.ts                         # Middleware NextAuth
+├── proxy.ts                              # Proxy NextAuth (ex-middleware)
 ├── package.json
 ├── tsconfig.json
 ├── next.config.ts
