@@ -33,10 +33,19 @@
 - [ ] `npx prisma generate`
 
 ## Base de données — schéma et contenu
-- [ ] `npx prisma db push` (crée les tables)
-- [ ] `npx prisma db seed` (charge les 360 questions / 42 quiz)
-- [ ] ⚠️ Supprimer immédiatement le compte de seed `admin@test.com` :
-      `psql -d codeinquest -c "DELETE FROM \"User\" WHERE email='admin@test.com';"`
+- [ ] Base **vide** (première installation) : `npx prisma migrate deploy`
+      (crée les tables depuis `prisma/migrations/`)
+- [ ] Base **déjà créée avant les migrations** (via `db push`) : ne PAS lancer
+      `migrate deploy` en premier (erreur P3005). Vérifier l'absence d'écart :
+      `npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code`
+      puis adopter la baseline : `npx prisma migrate resolve --applied 00000000000000_baseline`
+      et `npx prisma migrate deploy` (doit afficher « No pending migrations »)
+- [ ] Chaque mise à jour ultérieure : `npx prisma migrate deploy` avant de relancer le service
+      (jamais `migrate dev`, `migrate reset` ni `db push` en production)
+- [ ] `NODE_ENV=production npx prisma db seed` (charge/met à jour les 360 questions / 42 quiz ;
+      idempotent, ne touche à aucune donnée utilisateur)
+- [ ] Ne PAS définir `SEED_ADMIN_PASSWORD` ni `SEED_RESET` : aucun compte admin
+      n'est créé en production et le reset y est refusé
 
 ## Build et service
 - [ ] `npm run build`
@@ -60,5 +69,5 @@
 - [ ] `https://codinquest.guirectalmo.com` répond en HTTPS
 - [ ] `/robots.txt` et `/sitemap.xml` pointent vers le bon domaine
 - [ ] Inscription + connexion fonctionnent
-- [ ] Le compte `admin@test.com` n'existe plus
+- [ ] Le compte `admin@test.com` n'existe pas (`SELECT 1 FROM "User" WHERE email='admin@test.com'` → 0 ligne ; le supprimer sinon, il vient d'un ancien seed)
 - [ ] Lien RGPD / CGU visibles et fonctionnels sur la landing et le signup

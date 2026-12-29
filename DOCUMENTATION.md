@@ -437,11 +437,14 @@ npx prisma migrate reset
 
 Le fichier `prisma/seed.ts` contient les données initiales :
 
-**Ce qui est créé :**
-- 1 utilisateur admin (`admin@test.com` / `admin123`)
-- 3 niveaux (Débutant, Intermédiaire, Avancé)
-- 6 quiz avec leurs questions et réponses
-- Niveau de difficulté varié (EASY, MEDIUM, HARD)
+**Ce qui est créé / mis à jour (upsert, idempotent, jamais de suppression de données utilisateur) :**
+- 7 niveaux (un par catégorie technique), 42 quiz, 360 questions et leurs réponses
+  (source : `prisma/data/interview-questions.json`)
+- Le compte `admin@test.com` uniquement si `SEED_ADMIN_PASSWORD` est défini et
+  `NODE_ENV` n'est pas `production`
+- `SEED_RESET=1` (hors production) supprime le contenu et les tentatives avant de re-seeder
+
+Voir le README (sections « Initialiser la base de données » et « Seed »).
 
 **Exécuter le seed :**
 ```bash

@@ -80,12 +80,39 @@ openssl rand -base64 32
 ### 4. Initialiser la base de données
 
 ```bash
-# Pousser le schéma Prisma vers la base de données
-npx prisma db push
+# Appliquer les migrations (crée les tables ; en local)
+npx prisma migrate dev
 
-# Peupler la base avec des données de test
+# Charger le contenu (niveaux, quiz, questions) -- idempotent, non destructif
 npx prisma db seed
 ```
+
+Le schéma est versionné dans `prisma/migrations/` (migration `00000000000000_baseline`
+= schéma initial). Ne pas utiliser `prisma db push` : il contourne l'historique des migrations.
+
+- **Local** : `npx prisma migrate dev --name ma_modif` après toute modification de `schema.prisma`
+  (crée et applique la migration ; à committer).
+- **Production** : `npx prisma migrate deploy` (applique les migrations en attente, ne crée rien,
+  ne réinitialise jamais).
+- **Base existante créée avant les migrations** (via `db push`) : ne pas lancer `migrate deploy`
+  tout de suite (erreur P3005). Vérifier d'abord que la base correspond au schéma, puis marquer
+  la baseline comme déjà appliquée :
+  ```bash
+  npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+  npx prisma migrate resolve --applied 00000000000000_baseline
+  npx prisma migrate deploy   # doit afficher « No pending migrations »
+  ```
+
+### Seed
+
+`npx prisma db seed` ne fait que **créer ou mettre à jour** le contenu (niveaux, quiz, questions,
+réponses). Il est idempotent (un second passage ne modifie rien) et ne supprime ni ne réinitialise
+jamais les données utilisateur (comptes, tentatives, scores). Une question retirée du JSON n'est pas supprimée.
+
+| Variable | Effet |
+|---|---|
+| `SEED_ADMIN_PASSWORD` | Crée le compte `admin@test.com` avec ce mot de passe (8 caractères min.). Sans cette variable, aucun admin n'est créé. Ignoré si `NODE_ENV=production`. |
+| `SEED_RESET=1` | Supprime le contenu **et les tentatives des utilisateurs**, remet leur progression à zéro, puis re-seede. Refusé si `NODE_ENV=production`. |
 
 ### 5. Lancer le serveur de développement
 
@@ -97,10 +124,15 @@ Ouvrez [http://localhost:3000](http://localhost:3000) dans votre navigateur.
 
 ## 👤 Identifiants de test
 
-Un utilisateur admin est créé automatiquement lors du seed :
+Le seed ne crée un compte admin de test que si `SEED_ADMIN_PASSWORD` est défini
+(hors production uniquement) :
+
+```bash
+SEED_ADMIN_PASSWORD='choisissez-un-mot-de-passe' npx prisma db seed
+```
 
 - **Email** : `admin@test.com`
-- **Mot de passe** : `admin123`
+- **Mot de passe** : celui que vous avez défini
 - **Division** : BRONZE
 
 ## 📁 Structure du projet
@@ -232,8 +264,11 @@ npx tsc --noEmit
 # Générer Prisma Client
 npx prisma generate
 
-# Créer une migration
-npx prisma migrate dev
+# Créer/appliquer une migration en local
+npx prisma migrate dev --name ma_modif
+
+# Appliquer les migrations en production
+npx prisma migrate deploy
 
 # Reset de la base (ATTENTION: supprime toutes les données)
 npx prisma migrate reset
