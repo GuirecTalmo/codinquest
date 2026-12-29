@@ -45,6 +45,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' as const },
     { href: '/dashboard/history', label: 'Historique', icon: 'History' as const },
     { href: '/dashboard/leaderboard', label: 'Classement', icon: 'Trophy' as const },
+    { href: '/dashboard/account', label: 'Compte', icon: 'User' as const },
   ];
 
   const isActive = (href: string) => {
