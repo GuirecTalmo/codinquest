@@ -1,2 +1,8 @@
 prisma/migrations/**/*.sql text eol=lf
 prisma/migrations/migration_lock.toml text eol=lf
+
+# Les scripts et unités du VPS doivent rester en LF (exécutés sous Linux).
+deploy/*.sh text eol=lf
+deploy/*.service text eol=lf
+deploy/*.timer text eol=lf
+deploy/Caddyfile text eol=lf

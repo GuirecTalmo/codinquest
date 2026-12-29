@@ -1,6 +1,15 @@
 # Reverse proxy + HTTPS automatique (Let's Encrypt) pour CodeInQuest.
 # Copier ce fichier vers /etc/caddy/Caddyfile sur le VPS.
+#
+# - 127.0.0.1 (et non localhost) : Next n'écoute que sur 127.0.0.1 (voir
+#   codeinquest.service), on évite toute ambiguïté IPv4/IPv6.
+# - Caddy REMPLACE x-forwarded-for par l'IP réelle du client (tant qu'aucun
+#   `trusted_proxies` n'est configuré : n'en ajoutez pas, voir OPERATIONS.md).
+#   Le code (lib/rate-limit.ts) fait confiance au 1er élément de cet en-tête.
+# - X-Real-IP envoyé par le client serait sinon transmis tel quel : on l'écrase.
 
 codinquest.guirectalmo.com {
-	reverse_proxy localhost:3000
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Real-IP {remote_host}
+	}
 }
