@@ -35,7 +35,16 @@ export async function POST(
     }
 
     // Récupérer le body de la requête
-    const body = await request.json();
+    // JSON invalide ou corps vide : erreur client (400), pas une panne serveur
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Corps de requête JSON invalide' },
+        { status: 400 }
+      );
+    }
 
     // Valider les données avec Zod
     const validationResult = quizSubmissionSchema.safeParse(body);
@@ -61,9 +70,10 @@ export async function POST(
         },
         questions: {
           include: {
+            // Toutes les réponses : sert à vérifier l'appartenance des ids
+            // envoyés, la bonne réponse est filtrée via isCorrect.
             answers: {
-              where: { isCorrect: true },
-              select: { id: true },
+              select: { id: true, isCorrect: true },
             },
           },
         },
@@ -75,6 +85,29 @@ export async function POST(
         { error: 'Quiz non trouvé' },
         { status: 404 }
       );
+    }
+
+    // Chaque questionId/answerId envoyé doit appartenir à CE quiz, la réponse
+    // doit appartenir à la question, et une question ne peut être envoyée
+    // qu'une fois. Sinon 400 sans rien enregistrer (évite aussi une 500 sur
+    // la clé étrangère / la contrainte unique [attemptId, questionId]).
+    const answersByQuestion = new Map(
+      quiz.questions.map((q) => [q.id, new Set(q.answers.map((a) => a.id))])
+    );
+    const seenQuestions = new Set<string>();
+    for (const a of answers) {
+      const validAnswerIds = answersByQuestion.get(a.questionId);
+      if (
+        !validAnswerIds ||
+        !validAnswerIds.has(a.answerId) ||
+        seenQuestions.has(a.questionId)
+      ) {
+        return NextResponse.json(
+          { error: 'Réponses invalides pour ce quiz' },
+          { status: 400 }
+        );
+      }
+      seenQuestions.add(a.questionId);
     }
 
     // Vérifier que la division de l'utilisateur permet d'accéder à ce niveau
@@ -94,7 +127,7 @@ export async function POST(
     const questionsWithCorrectAnswers = quiz.questions.map((q) => ({
       id: q.id,
       points: q.points,
-      correctAnswerId: q.answers[0]?.id || '', // Première réponse correcte (normalement il n'y en a qu'une)
+      correctAnswerId: q.answers.find((a) => a.isCorrect)?.id || '', // Première réponse correcte (normalement il n'y en a qu'une)
     }));
 
     // Calculer le score
@@ -105,12 +138,19 @@ export async function POST(
     const totalPoints = quiz.questions.reduce((sum, q) => sum + q.points, 0);
     const pointsEarned = quiz.questions.reduce((sum, q) => {
       const userAnswer = answers.find((a) => a.questionId === q.id);
-      const isCorrect = q.answers.some((a) => a.id === userAnswer?.answerId);
+      const isCorrect = q.answers.some((a) => a.isCorrect && a.id === userAnswer?.answerId);
       return sum + (isCorrect ? q.points : 0);
     }, 0);
 
     // Créer la tentative de quiz et les réponses utilisateur dans une transaction
     const result = await prisma.$transaction(async (tx) => {
+      // Verrou de ligne sur l'utilisateur : sérialise ses soumissions
+      // simultanées. Sans lui, deux envois concurrents (READ COMMITTED) ne
+      // voient pas la tentative non validée de l'autre, et comptent tous deux
+      // comme « première réussite » (score/série/promotion doublés). Le second
+      // attend la fin du premier puis voit sa tentative réussie.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+
       // Créer la tentative
       const attempt = await tx.quizAttempt.create({
         data: {
@@ -204,7 +244,7 @@ export async function POST(
     // envoyée qu'ici, jamais avant soumission (voir getQuizForUser).
     const correctAnswers = quiz.questions.map((q) => ({
       questionId: q.id,
-      correctAnswerId: q.answers[0]?.id || null,
+      correctAnswerId: q.answers.find((a) => a.isCorrect)?.id || null,
       explanation: q.explanation,
     }));
 
