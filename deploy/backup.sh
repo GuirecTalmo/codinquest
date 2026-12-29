@@ -50,16 +50,37 @@ esac
 # Décomposition de l'URL en variables libpq (PGHOST, PGUSER, PGPASSWORD...) :
 # libpq refuse le paramètre Prisma ?schema=..., et on évite de passer l'URL (donc
 # le mot de passe) en argument de commande où `ps` la montrerait.
-urldecode() { printf '%b' "${1//%/\x}"; }
+# urldecode VARIABLE VALEUR : décode les %XX de VALEUR dans VARIABLE. Boucle
+# explicite : on évite ${v//%/\x} dont le traitement de l'antislash diffère entre
+# bash 5.1 et 5.2 (le « \ » y était perdu : %40 devenait le texte « x40 »).
+# N'utilise pas [[ =~ ]] pour ne pas écraser BASH_REMATCH de l'appelant.
+urldecode() {
+  local in="$2" out="" hex
+  while [[ "$in" == *%* ]]; do
+    out+="${in%%%*}"
+    in="${in#*%}"
+    hex="${in:0:2}"
+    case "$hex" in
+      [0-9A-Fa-f][0-9A-Fa-f]) ;;
+      *) die "DATABASE_URL contient un « % » non suivi de deux chiffres hexadécimaux (valeur non affichée)" ;;
+    esac
+    [ "$hex" != "00" ] || die "DATABASE_URL contient %00 (octet nul), refusé"
+    printf -v hex '%b' "\x$hex"
+    out+="$hex"
+    in="${in:2}"
+  done
+  printf -v "$1" '%s' "$out$in"
+}
 url_re='^postgres(ql)?://([^:@/]*)(:([^@]*))?@(\[[^]]+\]|[^:/?]+)(:([0-9]+))?/([^?]*)(\?(.*))?$'
 [[ "$db_url" =~ $url_re ]] || die "DATABASE_URL illisible (format attendu : postgresql://user:motdepasse@hote:port/base ; valeur non affichée)"
+raw_user="${BASH_REMATCH[2]}"; raw_pass="${BASH_REMATCH[4]}"; raw_host="${BASH_REMATCH[5]}"
+raw_port="${BASH_REMATCH[7]}"; raw_db="${BASH_REMATCH[8]}"; query="${BASH_REMATCH[10]}"
 export PGUSER PGHOST PGDATABASE
-PGUSER="$(urldecode "${BASH_REMATCH[2]}")"
-PGHOST="${BASH_REMATCH[5]#[}"; PGHOST="${PGHOST%]}"
-PGDATABASE="$(urldecode "${BASH_REMATCH[8]}")"
-if [ -n "${BASH_REMATCH[4]}" ]; then PGPASSWORD="$(urldecode "${BASH_REMATCH[4]}")"; export PGPASSWORD; fi
-[ -z "${BASH_REMATCH[7]}" ] || export PGPORT="${BASH_REMATCH[7]}"
-query="${BASH_REMATCH[10]}"
+urldecode PGUSER "$raw_user"
+PGHOST="${raw_host#[}"; PGHOST="${PGHOST%]}"
+urldecode PGDATABASE "$raw_db"
+if [ -n "$raw_pass" ]; then urldecode PGPASSWORD "$raw_pass"; export PGPASSWORD; fi
+[ -z "$raw_port" ] || export PGPORT="$raw_port"
 if [[ "$query" =~ (^|&)sslmode=([^&]+) ]]; then export PGSSLMODE="${BASH_REMATCH[2]}"; fi
 [ -n "$PGUSER" ] && [ -n "$PGHOST" ] && [ -n "$PGDATABASE" ] || die "DATABASE_URL incomplète (utilisateur, hôte et base requis)"
 
