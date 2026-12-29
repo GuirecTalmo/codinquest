@@ -29,6 +29,13 @@
       ne pas réutiliser le secret du `.env` local de dev)
 - [ ] Vérifier `NEXTAUTH_URL` et `NEXT_PUBLIC_SITE_URL` =
       `https://codinquest.guirectalmo.com`
+- [ ] Emails (Brevo) : créer/vérifier le domaine expéditeur dans Brevo et publier
+      les enregistrements DNS **SPF** et **DKIM** (Brevo → Senders & domains) ;
+      sans cela les emails de vérification/réinitialisation finissent en spam
+- [ ] Renseigner `EMAIL_FROM` (adresse du domaine vérifié) et `EMAIL_FROM_NAME`
+- [ ] Guirec pose lui-même `BREVO_API_KEY` dans `.env` sur le serveur (jamais
+      dans le dépôt, ni dans une conversation). Sans elle, l'inscription crée le
+      compte mais l'email échoue (erreur dans les logs) : personne ne peut jouer
 - [ ] `npm ci`
 - [ ] `npx prisma generate`
 
@@ -68,6 +75,11 @@
 ## Vérifications finales
 - [ ] `https://codinquest.guirectalmo.com` répond en HTTPS
 - [ ] `/robots.txt` et `/sitemap.xml` pointent vers le bon domaine
-- [ ] Inscription + connexion fonctionnent
+- [ ] Inscription → email reçu (hors spam) → clic sur le lien → connexion → quiz jouable
+- [ ] Un compte non confirmé ne peut pas se connecter (message + « Renvoyer l'email »)
+- [ ] « Mot de passe oublié ? » → email reçu → nouveau mot de passe → connexion ; l'ancien
+      lien est refusé
+- [ ] Les comptes créés avant la migration `email_verification_tokens` sont bien vérifiés
+      (`SELECT count(*) FROM "User" WHERE "emailVerified" IS NULL` → 0 juste après la migration)
 - [ ] Le compte `admin@test.com` n'existe pas (`SELECT 1 FROM "User" WHERE email='admin@test.com'` → 0 ligne ; le supprimer sinon, il vient d'un ancien seed)
 - [ ] Lien RGPD / CGU visibles et fonctionnels sur la landing et le signup

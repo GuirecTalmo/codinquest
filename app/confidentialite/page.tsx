@@ -91,6 +91,9 @@ export default function PrivacyPolicyPage() {
                   <span className="text-text-primary font-medium">Suivi de progression et classement</span> — exécution de ce même contrat, ce suivi étant au cœur du service ;
                 </li>
                 <li>
+                  <span className="text-text-primary font-medium">Emails de service (confirmation de votre adresse, réinitialisation du mot de passe)</span> — exécution du contrat : ces messages sont indispensables au fonctionnement du compte, aucun email promotionnel n&apos;est envoyé ;
+                </li>
+                <li>
                   <span className="text-text-primary font-medium">Sécurité (limitation des tentatives d&apos;inscription/connexion)</span> — intérêt légitime à protéger le service contre les abus.
                 </li>
               </ul>
@@ -114,6 +117,18 @@ export default function PrivacyPolicyPage() {
                 des fins commerciales. Elles sont uniquement accessibles à
                 l&apos;équipe technique de CodeInQuest, dans la limite
                 nécessaire au fonctionnement et à la maintenance du service.
+              </p>
+              <p>
+                Pour envoyer les emails de service (confirmation d&apos;adresse,
+                réinitialisation du mot de passe), votre adresse email est
+                transmise à notre sous-traitant{' '}
+                <span className="text-text-primary font-medium">Brevo</span>{' '}
+                (prestataire d&apos;envoi d&apos;emails transactionnels), qui
+                ne l&apos;utilise que pour acheminer ces messages. Les liens
+                contenus dans ces emails sont à usage unique et expirent
+                (24 heures pour la confirmation, 1 heure pour la
+                réinitialisation) ; seule une empreinte irréversible de ces
+                jetons est conservée dans notre base.
               </p>
             </Section>
 

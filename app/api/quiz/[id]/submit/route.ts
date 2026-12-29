@@ -5,6 +5,7 @@ import { quizSubmissionSchema } from '@/lib/quiz/validations';
 import { calculateScore, checkIfPassed } from '@/lib/quiz/score';
 import { DIVISIONS_ORDER, isDivisionAtLeast } from '@/lib/quiz/divisions';
 import { rateLimit } from '@/lib/rate-limit';
+import { isEmailVerified } from '@/lib/verified';
 import { Division } from '@prisma/client';
 
 export async function POST(
@@ -31,6 +32,15 @@ export async function POST(
       return NextResponse.json(
         { error: 'Trop de tentatives, réessayez plus tard' },
         { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+      );
+    }
+
+    // Défense en profondeur : un compte non vérifié ne joue pas, même avec une
+    // session valide (ex. session ouverte avant le retrait de la vérification).
+    if (!(await isEmailVerified(userId))) {
+      return NextResponse.json(
+        { error: 'Email non vérifié : confirmez votre adresse pour jouer' },
+        { status: 403 }
       );
     }
 

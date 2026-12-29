@@ -16,6 +16,8 @@ model User {
   name          String?
   password      String    // Hash du mot de passe
   image         String?
+  // Date de vérification de l'email ; null = compte non vérifié (ne peut pas jouer)
+  emailVerified DateTime?
   
   // Progression et statistiques
   division      Division  @default(BRONZE)
@@ -25,11 +27,34 @@ model User {
   
   // Relations
   attempts      QuizAttempt[]
+  authTokens    AuthToken[]
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
   @@index([division, totalScore])
+}
+
+// Type de jeton à usage unique envoyé par email
+enum AuthTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+// Jeton de vérification d'email / réinitialisation de mot de passe.
+// Seul le hash SHA-256 du jeton (32 octets aléatoires) est stocké.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
 }
 
 // Enum pour les divisions

@@ -1,5 +1,22 @@
 import { z } from 'zod';
 
+// Règles de mot de passe, partagées par l'inscription et la réinitialisation
+export const passwordSchema = z
+  .string()
+  .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+  .regex(
+    /[A-Z]/,
+    'Le mot de passe doit contenir au moins une majuscule'
+  )
+  .regex(
+    /[a-z]/,
+    'Le mot de passe doit contenir au moins une minuscule'
+  )
+  .regex(
+    /[0-9]/,
+    'Le mot de passe doit contenir au moins un chiffre'
+  );
+
 // Schéma pour l'inscription
 export const signupSchema = z.object({
   email: z
@@ -11,21 +28,18 @@ export const signupSchema = z.object({
     .min(1, 'Nom requis')
     .max(100, 'Le nom ne doit pas dépasser 100 caractères')
     .optional(),
-  password: z
-    .string()
-    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
-    .regex(
-      /[A-Z]/,
-      'Le mot de passe doit contenir au moins une majuscule'
-    )
-    .regex(
-      /[a-z]/,
-      'Le mot de passe doit contenir au moins une minuscule'
-    )
-    .regex(
-      /[0-9]/,
-      'Le mot de passe doit contenir au moins un chiffre'
-    ),
+  password: passwordSchema,
+});
+
+// Schéma pour « renvoyer l'email » et « mot de passe oublié »
+export const emailOnlySchema = z.object({
+  email: z.string().email('Email invalide').max(254),
+});
+
+// Schéma pour la réinitialisation de mot de passe
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Jeton requis').max(200),
+  password: passwordSchema,
 });
 
 export type SignupInput = z.infer<typeof signupSchema>;

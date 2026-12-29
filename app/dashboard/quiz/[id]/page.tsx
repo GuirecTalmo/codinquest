@@ -19,6 +19,8 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
     const message =
       result.status === 'not_found'
         ? 'Quiz non trouvé'
+        : result.status === 'unverified'
+        ? 'Confirmez votre adresse email pour jouer'
         : `Division ${result.requiredDivision} requise pour accéder à ce quiz`;
 
     return (
