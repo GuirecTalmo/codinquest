@@ -43,7 +43,7 @@ export default function TermsOfUsePage() {
               Conditions générales d&apos;utilisation
             </h1>
             <p className="text-text-secondary text-sm mb-8">
-              Dernière mise à jour : 23 septembre 2026
+              Dernière mise à jour : 29 décembre 2026
             </p>
 
             <Section title="1. Objet">
@@ -148,8 +148,10 @@ export default function TermsOfUsePage() {
 
             <Section title="9. Suppression de compte">
               <p>
-                Vous pouvez demander la suppression de votre compte à tout
-                moment en contactant l&apos;éditeur (voir « Données
+                Vous pouvez supprimer votre compte à tout moment depuis
+                l&apos;application (Compte → « Supprimer mon compte ») : la
+                suppression est immédiate et définitive. À défaut, vous pouvez
+                en faire la demande en contactant l&apos;éditeur (voir « Données
                 personnelles » ci-dessus). L&apos;éditeur peut également
                 suspendre ou supprimer un compte en cas de non-respect des
                 présentes CGU.

@@ -43,7 +43,7 @@ export default function PrivacyPolicyPage() {
               Politique de confidentialité
             </h1>
             <p className="text-text-secondary text-sm mb-8">
-              Dernière mise à jour : 23 septembre 2026
+              Dernière mise à jour : 29 décembre 2026
             </p>
 
             <Section title="Responsable du traitement">
@@ -120,10 +120,12 @@ export default function PrivacyPolicyPage() {
             <Section title="Durée de conservation">
               <p>
                 Vos données sont conservées tant que votre compte est actif.
-                Vous pouvez demander la suppression de votre compte et des
-                données associées à tout moment (voir « Vos droits »
-                ci-dessous) ; elles sont alors supprimées sans délai
-                injustifié.
+                Vous pouvez supprimer votre compte vous-même à tout moment
+                depuis l&apos;application (Compte → « Supprimer mon compte ») :
+                votre compte et toutes les données associées sont alors
+                effacés immédiatement et définitivement. À défaut, vous pouvez
+                en faire la demande par email (voir « Vos droits »
+                ci-dessous).
               </p>
             </Section>
 
@@ -142,8 +144,11 @@ export default function PrivacyPolicyPage() {
                 données (RGPD), vous disposez d&apos;un droit
                 d&apos;accès, de rectification, d&apos;effacement, de
                 limitation, d&apos;opposition et de portabilité sur vos
-                données personnelles. Vous pouvez exercer ces droits en
-                contactant le responsable du traitement mentionné ci-dessus.
+                données personnelles. Le droit à l&apos;effacement s&apos;exerce directement depuis
+                l&apos;application via le bouton « Supprimer mon compte »
+                (page Compte). Pour les autres droits, ou en cas de
+                difficulté, contactez le responsable du traitement mentionné
+                ci-dessus.
                 Vous disposez également du droit d&apos;introduire une
                 réclamation auprès de la CNIL (
                 <a
