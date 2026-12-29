@@ -138,8 +138,13 @@ export default function PrivacyPolicyPage() {
                 Vous pouvez supprimer votre compte vous-même à tout moment
                 depuis l&apos;application (Compte → « Supprimer mon compte ») :
                 votre compte et toutes les données associées sont alors
-                effacés immédiatement et définitivement. À défaut, vous pouvez
-                en faire la demande par email (voir « Vos droits »
+                effacés immédiatement et définitivement de la base en service.
+                Par précaution contre la perte de données, le serveur effectue
+                des sauvegardes quotidiennes de la base : les données d&apos;un
+                compte supprimé y subsistent au plus 14 jours (rotation
+                automatique), puis disparaissent. Ces sauvegardes ne servent
+                qu&apos;à restaurer le service après un incident. À défaut,
+                vous pouvez en faire la demande par email (voir « Vos droits »
                 ci-dessous).
               </p>
             </Section>

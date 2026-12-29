@@ -54,7 +54,7 @@ sudo -u codeinquest /opt/codeinquest/deploy/update.sh      # ou : su - codeinque
 Déroulé : contrôle de `.env` (noms des variables manquantes uniquement) →
 `git fetch` + `git pull --ff-only` → `npm ci` → `prisma generate` →
 **sauvegarde** → `prisma migrate deploy` → `npm run build` →
-`sudo systemctl restart codeinquest` → contrôle HTTP de `http://127.0.0.1:3000/`
+`sudo systemctl restart codeinquest` → contrôle HTTP de `http://127.0.0.1:3000/api/health` (200 seulement si la base répond)
 (attente maximale 60 s).
 
 Options (variables d'environnement) : `APP_DIR`, `SERVICE_NAME`, `HEALTH_URL`,
@@ -232,11 +232,16 @@ journalctl -u caddy -n 50 --no-pager               # HTTPS / certificats
 - Sur le VPS : `systemctl is-active codeinquest` (doit répondre `active`),
   `systemctl --failed` (aucune unité, en particulier `codeinquest-backup`),
   `systemctl list-timers codeinquest-backup.timer`.
-- Depuis l'extérieur : un moniteur HTTP (UptimeRobot, Better Stack, Uptime Kuma…)
-  sur `https://codinquest.guirectalmo.com/robots.txt` (réponse 200, sans base de
-  données) toutes les 5 minutes, avec alerte email. Limite connue : il n'existe
-  pas d'URL de santé testant la base ; `/robots.txt` détecte un site ou un
-  Caddy tombé, pas une base inaccessible.
+- Santé applicative : `curl -s -i http://127.0.0.1:3000/api/health` → `200` et
+  `{"status":"ok"}` si la base répond ; `503` (corps `{"status":"unavailable"}`,
+  sans détail) si la base est injoignable ou met plus de 3 s à répondre. Route
+  publique, sans authentification ni donnée sensible, `Cache-Control: no-store`.
+- Depuis l'extérieur : un moniteur HTTP sur
+  `https://codinquest.guirectalmo.com/api/health` (réponse 200 attendue) toutes
+  les 5 minutes, avec alerte email. UptimeRobot (offre gratuite), Better Stack ou
+  Uptime Kuma conviennent ; à créer par Guirec, rien n'est automatisé ici. Contrairement
+  à `/robots.txt`, cette URL détecte aussi une base inaccessible (et un site
+  ou un Caddy tombé).
 - Après une mise à jour : `ls -lt /var/backups/codeinquest | head -3` — une
   sauvegarde fraîche doit exister ; et chaque semaine, vérifier la sauvegarde
   quotidienne (date du dernier fichier).

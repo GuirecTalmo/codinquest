@@ -72,6 +72,30 @@
 - [ ] `ufw enable`
 - [ ] Vérifier que le port 3000 n'est pas accessible depuis l'extérieur
 
+## Exploitation
+Détails et explications : [`deploy/OPERATIONS.md`](OPERATIONS.md).
+- [ ] `apt install postgresql-client` (fournit `pg_dump` / `pg_restore`, version
+      >= celle du serveur PostgreSQL)
+- [ ] Dossier des sauvegardes :
+      `install -d -o codeinquest -g codeinquest -m 700 /var/backups/codeinquest`
+- [ ] `DATABASE_URL` au format `postgresql://user:mdp@hote:port/base` (mot de passe
+      encodé URL) : c'est ce que lit `deploy/backup.sh`
+- [ ] Copier `deploy/codeinquest-backup.service` et `deploy/codeinquest-backup.timer`
+      vers `/etc/systemd/system/`, puis `systemctl daemon-reload` et
+      `systemctl enable --now codeinquest-backup.timer`
+- [ ] `systemctl list-timers codeinquest-backup.timer` affiche la prochaine exécution
+- [ ] Règle sudoers : `/etc/sudoers.d/codeinquest` contenant
+      `codeinquest ALL=(root) NOPASSWD: /usr/bin/systemctl restart codeinquest`,
+      `chmod 440`, puis `visudo -cf /etc/sudoers.d/codeinquest` sans erreur
+- [ ] Tester la sauvegarde une fois : `sudo -u codeinquest /opt/codeinquest/deploy/backup.sh`
+      (un fichier `codeinquest-*.dump` apparaît dans `/var/backups/codeinquest`)
+- [ ] Tester la mise à jour une fois, en tant que `codeinquest` (jamais root) :
+      `/opt/codeinquest/deploy/update.sh` (`FORCE=1` s'il n'y a rien de nouveau)
+- [ ] Copie des sauvegardes **hors du VPS** (rsync/ssh ou rclone chiffré, au choix
+      de Guirec ; voir OPERATIONS.md § 3), puis test d'une restauration
+- [ ] Supervision externe (UptimeRobot ou équivalent gratuit) sur
+      `https://codinquest.guirectalmo.com/api/health`, alerte par email
+
 ## Vérifications finales
 - [ ] `https://codinquest.guirectalmo.com` répond en HTTPS
 - [ ] `/robots.txt` et `/sitemap.xml` pointent vers le bon domaine

@@ -11,7 +11,7 @@
 # Variables (toutes facultatives) :
 #   APP_DIR          dossier de l'application              (/opt/codeinquest)
 #   SERVICE_NAME     unité systemd                         (codeinquest)
-#   HEALTH_URL       URL locale testée après redémarrage   (http://127.0.0.1:3000/)
+#   HEALTH_URL       URL locale testée après redémarrage   (http://127.0.0.1:3000/api/health)
 #   HEALTH_TIMEOUT   attente maximale en secondes          (60)
 #   BACKUP_SCRIPT    script de sauvegarde                  ($APP_DIR/deploy/backup.sh)
 #   LOCK_FILE        fichier de verrou (flock)             (/tmp/codeinquest-update.lock)
@@ -24,7 +24,7 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/codeinquest}"
 SERVICE_NAME="${SERVICE_NAME:-codeinquest}"
-HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-60}"
 BACKUP_SCRIPT="${BACKUP_SCRIPT:-$APP_DIR/deploy/backup.sh}"
 LOCK_FILE="${LOCK_FILE:-/tmp/codeinquest-update.lock}"
